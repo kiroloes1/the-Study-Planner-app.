@@ -8,24 +8,15 @@ import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 import {
   useFonts, Lexend_400Regular, Lexend_600SemiBold, Lexend_700Bold,
 } from '@expo-google-fonts/lexend';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { router } from 'expo-router';
+import { tokenStorage } from '../../../services/storage/tokenStorage';
 
 import { useAuthActions } from '../hooks/useAuthActions';
-import type { AuthStackParamList } from '../navigation/AuthNavigator';
 
 // The Figma frame is 237 x 505. s() scales those values to the phone.
 const { width, height } = Dimensions.get('window');
 const k = Math.min(width / 237, height / 505);
 const s = (n: number) => Math.round(n * k);
-
-const glows = [
-  { id: 'peach', color: '#FFE6CC', x: 5, y: 5, r: 95 },
-  { id: 'green', color: '#CDF5DA', x: 5, y: 95, r: 100 },
-  { id: 'yellow', color: '#FBF5B0', x: 190, y: 0, r: 100 },
-  { id: 'blue', color: '#D3E4FF', x: 237, y: 75, r: 95 },
-];
-
 
 function Background() {
   return (
@@ -106,7 +97,6 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const { login, loading, error } = useAuthActions();
-  const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
 
   const handleLogin = async () => {
     setMessage('');
@@ -117,10 +107,11 @@ export default function LoginScreen() {
 
     try {
       const response = await login(email.trim(), password);
-      // Save response.access_token with tokenStorage, then update AuthContext.
-      console.log('Login successful:', response.user);
-    } catch (err) {
-      console.log('Request failed:', err);
+      await tokenStorage.saveToken(response.access_token);
+      router.replace('/tasks');
+    } catch {
+      // The login hook displays server errors. Storage failures need a separate message.
+      setMessage('Unable to sign in. Check your details and try again.');
     }
   };
 
@@ -128,7 +119,7 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
+      <StatusBar barStyle="dark-content" />
       <Background />
 
       <KeyboardAvoidingView
@@ -178,7 +169,7 @@ export default function LoginScreen() {
               />
             </View>
 
-            {message || error ? <Text style={styles.error}>{message || error}</Text> : null}
+            {error || message ? <Text style={styles.error}>{error || message}</Text> : null}
 
             <Pressable
               style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
@@ -202,7 +193,7 @@ export default function LoginScreen() {
             {/* Not in the design: the way to switch screens */}
             <Text style={styles.switchText}>
               Don’t have an account?{' '}
-              <Text style={styles.link} onPress={() => navigation.navigate('Register')}>
+              <Text style={styles.link} onPress={() => router.push('/register')}>
                 Sign Up
               </Text>
             </Text>

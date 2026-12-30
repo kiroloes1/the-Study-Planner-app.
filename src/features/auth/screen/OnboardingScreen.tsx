@@ -8,9 +8,7 @@ import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 import {
   useFonts, Lexend_400Regular, Lexend_600SemiBold, Lexend_700Bold,
 } from '@expo-google-fonts/lexend';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-
-import type { AuthStackParamList } from '../navigation/AuthNavigator';
+import { router } from 'expo-router';
 
 const ui = {
   primary: '#5F33E1',
@@ -31,8 +29,6 @@ const fonts = {
   semi: 'Lexend_600SemiBold',
   bold: 'Lexend_700Bold',
 };
-
-type ScreenProps = NativeStackScreenProps<AuthStackParamList, 'Onboarding'>;
 
 const glows = [
   { id: 'yellow', color: '#FBF3A8', cx: '82%', cy: '6%', r: '38%' },
@@ -134,7 +130,7 @@ const buttonStyles = StyleSheet.create({
   icon: { position: 'absolute', right: 24 },
 });
 
-export default function OnboardingScreen({ navigation }: ScreenProps) {
+export default function OnboardingScreen() {
   const [fontsLoaded] = useFonts({ Lexend_400Regular, Lexend_600SemiBold, Lexend_700Bold });
   const insets = useSafeAreaInsets();
 
@@ -142,7 +138,7 @@ export default function OnboardingScreen({ navigation }: ScreenProps) {
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
+      <StatusBar barStyle="dark-content" />
       <SoftBackground />
 
       <View
@@ -168,7 +164,7 @@ export default function OnboardingScreen({ navigation }: ScreenProps) {
 
         <AppButton
           title="Let’s Start"
-          onPress={() => navigation.navigate('Login')}
+          onPress={() => router.push('/login')}
           rightIcon={<ArrowIcon />}
         />
       </View>
