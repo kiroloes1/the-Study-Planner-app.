@@ -8,6 +8,8 @@
     "ios": {
       "supportsTablet": true
     },
-    "plugins": []
+    "plugins": [
+      "expo-image"
+    ]
   }
 }
