@@ -22,11 +22,9 @@ import {
   Lexend_600SemiBold,
   Lexend_700Bold,
 } from '@expo-google-fonts/lexend';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { router } from 'expo-router';
 
 import { useAuthActions } from '../hooks/useAuthActions';
-import type { AuthStackParamList } from '../navigation/AuthNavigator';
 
 const { width, height } = Dimensions.get('window');
 const k = Math.min(width / 237, height / 505);
@@ -119,9 +117,6 @@ export default function RegisterScreen() {
 
   const { register, loading, error } = useAuthActions();
 
-  const navigation =
-    useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
-
   const handleRegister = async () => {
     setMessage('');
 
@@ -138,15 +133,15 @@ export default function RegisterScreen() {
     try {
       const name = email.trim().split('@')[0];
 
-      const response = await register(
+      await register(
         email.trim(),
         password,
         name
       );
 
-      console.log('Registration successful:', response);
-    } catch (err) {
-      console.log('Registration failed:', err);
+      router.dismissTo('/login');
+    } catch {
+      // The registration hook exposes the server message to the form.
     }
   };
 
@@ -154,11 +149,7 @@ export default function RegisterScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar
-        barStyle="dark-content"
-        translucent
-        backgroundColor="transparent"
-      />
+      <StatusBar barStyle="dark-content" />
 
       <Background />
 
@@ -273,7 +264,7 @@ export default function RegisterScreen() {
               Already have an account?{' '}
               <Text
                 style={styles.link}
-                onPress={() => navigation.navigate('Login')}
+                onPress={() => router.dismissTo('/login')}
               >
                 Log In
               </Text>

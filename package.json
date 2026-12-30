@@ -1,7 +1,7 @@
 {
   "name": "study-planner-demo",
   "version": "1.0.0",
-  "main": "index.ts",
+  "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/lexend": "^0.4.1",
     "@expo/metro-runtime": "~58.0.18",
@@ -12,7 +12,10 @@
     "@react-navigation/native-stack": "^7.22.0",
     "axios": "^1.22.0",
     "expo": "~58.1.1",
+    "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
+    "expo-linking": "~58.0.18",
+    "expo-router": "~58.1.2",
     "expo-secure-store": "~58.0.3",
     "expo-status-bar": "~58.0.5",
     "react": "19.3.0",
@@ -25,14 +28,19 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "lint": "expo lint",
+    "test:tasks": "expo export --platform web --output-dir .expo/test-web && playwright test tests/tasks.spec.ts"
   },
   "private": true
 }

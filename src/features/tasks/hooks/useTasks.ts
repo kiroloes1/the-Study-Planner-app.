@@ -1,35 +1,100 @@
-import { useMemo, useState } from 'react';
-import { Task } from '../types/task.types';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { getApiErrorMessage } from '../../../utils/helpers';
+import { dateKey, type StatusFilter } from '../domain/taskRules';
+import type { Task, TaskInput, TaskRepository } from '../types/task.types';
 
-// Local mock data: this hook does not call any API.
-const initialTasks: Task[] = [
-  { id: '1', title: 'Study React Native components', category: 'University', due: 'Today, 11:00 AM', priority: 'High', completed: false },
-  { id: '2', title: 'Finish API integration notes', category: 'Project', due: 'Today, 03:00 PM', priority: 'Medium', completed: false },
-  { id: '3', title: 'Review database lecture', category: 'University', due: 'Tomorrow', priority: 'Low', completed: true },
-];
+export function useTaskStore(repository: TaskRepository) {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [day, selectDay] = useState<string | null>(() => dateKey());
+  const [status, setStatus] = useState<StatusFilter>('All');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const revision = useRef(0);
+
+  const load = useCallback(() => {
+    const request = ++revision.current;
+    return repository.list().then(items => {
+      if (request === revision.current) setTasks(items);
+    }).catch(error => {
+      if (request === revision.current) setLoadError(getApiErrorMessage(error));
+    }).finally(() => {
+      if (request === revision.current) setLoading(false);
+    });
+  }, [repository]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  function refresh() {
+    setLoading(true);
+    setLoadError('');
+    return load();
+  }
+
+  // A refresh started before a successful mutation must not overwrite the saved task.
+  function commit(id: number, saved?: Task) {
+    revision.current++;
+    setLoading(false);
+    setTasks(current => {
+      if (!saved) return current.filter(task => task.id !== id);
+      if (!current.some(task => task.id === id)) return [saved, ...current];
+      return current.map(task => task.id === id ? saved : task);
+    });
+    if (loading || loadError) void refresh();
+  }
+
+  async function save(input: TaskInput, existing?: { id: number; completed: boolean }) {
+    const saved = existing
+      ? await repository.update(existing.id, input, existing.completed)
+      : await repository.create(input);
+    commit(saved.id, saved);
+    selectDay(saved.dueDate);
+    setStatus('All');
+  }
+
+  async function toggle(task: Task) {
+    commit(task.id, await repository.setCompleted(task.id, !task.completed));
+  }
+
+  async function remove(id: number) {
+    await repository.remove(id);
+    commit(id);
+  }
+
+  return {
+    tasks, loading, loadError, refresh, day, selectDay, status, setStatus, save, toggle, remove,
+    find: repository.find, categories: repository.categories,
+  };
+}
+
+export const TasksContext = createContext<ReturnType<typeof useTaskStore> | null>(null);
 
 export function useTasks() {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const store = useContext(TasksContext);
+  if (!store) throw new Error('useTasks requires TasksContext');
+  return store;
+}
 
-  const toggleTask = (id: string) => {
-    setTasks(current => current.map(task =>
-      task.id === id ? { ...task, completed: !task.completed } : task
-    ));
-  };
+export function useTaskAction() {
+  const lock = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
 
-  const addTask = () => {
-    const newTask: Task = {
-      id: String(Date.now()),
-      title: `New study task ${tasks.length + 1}`,
-      category: 'Personal',
-      due: 'Today',
-      priority: 'Medium',
-      completed: false,
-    };
-    setTasks(current => [newTask, ...current]);
-  };
+  async function run(action: () => Promise<void>) {
+    if (lock.current) return;
+    lock.current = true;
+    setPending(true);
+    setError('');
+    try {
+      await action();
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    } finally {
+      lock.current = false;
+      setPending(false);
+    }
+  }
 
-  const completedCount = useMemo(() => tasks.filter(task => task.completed).length, [tasks]);
-
-  return { tasks, toggleTask, addTask, completedCount };
+  return { pending, error, run };
 }

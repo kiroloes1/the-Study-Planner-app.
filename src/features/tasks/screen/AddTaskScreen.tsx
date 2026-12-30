@@ -1,1 +1,5 @@
-// TODO: Implement this module for the Study Planner app.
+import TaskForm from '../components/TaskForm';
+
+export default function AddTaskScreen() {
+  return <TaskForm />;
+}

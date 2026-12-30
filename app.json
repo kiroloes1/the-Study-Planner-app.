@@ -1,6 +1,7 @@
 {
   "expo": {
-    "name": "Study Planner Demo",
+    "name": "Study Planner / Task Manager",
+    "scheme": "studyplanner",
     "slug": "study-planner-demo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,6 +9,8 @@
     "ios": {
       "supportsTablet": true
     },
-    "plugins": []
+    "plugins": [
+      "expo-router"
+    ]
   }
 }
